@@ -1,0 +1,83 @@
+---
+name: dsm-recap
+description: >
+  Use when the user wants a short recap of what they did on a past work day to share at the
+  daily stand-up (DSM). Triggered by: "recap of yesterday", "what did I do yesterday",
+  "prepare my DSM", "draft my daily", "dsm recap".
+user-invocable: true
+argument-hint: "[date YYYY-MM-DD, default: yesterday, or Friday on Monday]"
+---
+
+# DSM recap
+
+Build a short recap of one work day from the user's Claude Code history, Slack, GitLab and Jira activity.
+
+## 1. Pick the day
+
+Use the argument if given (`YYYY-MM-DD`). Otherwise use yesterday, or last Friday when today is Monday:
+
+```bash
+date -d "-$([ "$(date +%u)" = 1 ] && echo 3 || echo 1) day" +%F
+```
+
+Shell variables don't persist between Bash calls, so set `DAY=<that date>` at the start of each command below.
+
+## 2. Gather (run all four in parallel)
+
+**Claude Code prompts.**
+
+```bash
+DAY=YYYY-MM-DD python3 - <<'EOF'
+import json, datetime, os, collections
+d = datetime.datetime.fromisoformat(os.environ["DAY"])
+start = d.timestamp() * 1000; end = start + 86400000
+by = collections.defaultdict(list)
+for l in open(os.path.expanduser("~/.claude/history.jsonl")):
+    try: e = json.loads(l)
+    except ValueError: continue
+    if start <= e.get("timestamp", 0) < end:
+        by[e.get("project", "")].append(e.get("display", "")[:200].replace("\n", " "))
+for p, v in by.items():
+    print("==", p.replace(os.path.expanduser("~"), "~"))
+    for x in v: print("  -", x)
+EOF
+```
+
+**Slack.** Load `slack_search_public_and_private` with ToolSearch first. Search with
+`filters: from:<@MY_ID> on:YYYY-MM-DD` and `sort: timestamp`. MY_ID is the user id in the tool
+description. Fetch the next page while results are still on that day.
+
+**GitLab.** `after` and `before` exclude the dates given, so this returns DAY only. Times are UTC:
+
+```bash
+DAY=YYYY-MM-DD; glab api "events?after=$(date -d "$DAY -1 day" +%F)&before=$(date -d "$DAY +1 day" +%F)&per_page=100" --hostname {{ .org.gitlabHost }} \
+  | python3 -c '
+import json, sys
+for e in json.load(sys.stdin):
+    t = e.get("target_title") or (e.get("push_data") or {}).get("commit_title") or ""
+    print(e["created_at"][11:16], e["action_name"], e.get("target_type") or "", e.get("project_id"), t[:100])
+'
+```
+
+**Jira.** Load `searchJiraIssuesUsingJql` with ToolSearch first. Call it with
+`cloudId: support-tech.atlassian.net`, `fields: ["summary", "status"]` and:
+
+```
+status CHANGED BY currentUser() DURING ("YYYY-MM-DD", "<DAY + 1, YYYY-MM-DD>") ORDER BY updated DESC
+```
+
+This lists the tickets whose status the user changed that day and is the source of truth for ticket states.
+It shows the status as of now, not at the end of DAY.
+`updatedBy()` fails JQL validation on this site.
+
+## 3. Write the recap
+
+- Group activity by topic (ticket, project or theme), not by source. Show at most 6 bullets, most important first.
+  Put small items together in one last "Also:" bullet.
+- Each bullet says what was done and its state (merged, deployed to env X, waiting on Y, closed).
+  Name RSE tickets, MR titles and released versions.
+- State only verified facts. Take ticket states from Jira. If something was only asked of Claude
+  and nothing confirms it happened, word it carefully and point it out under the draft.
+- Leave out: Slack small talk, personal topics, `/mcp` and `quit` prompts, and branch pushes or deletions.
+- Write in English, in a plain chat style.
+- Put the output between two `---` rules, with no blockquote, so it can be pasted into Slack.
