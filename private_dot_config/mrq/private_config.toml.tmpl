@@ -152,7 +152,7 @@ columns = ["approved", "author", "repo", "id", "title", "pipeline", "assigned", 
 # ready) and the per-filter `ready = true`. Unset by default.
 [ready]
 labels = ["sre-review::ask"]
-# pipeline = true
+pipeline = true
 
 # ---- filters ----------------------------------------------------------------------
 #
@@ -182,7 +182,6 @@ labels = ["sre-review::ask"]
 has_reviewer = false
 columns = ["approved", "author", "repo", "id", "title", "pipeline", "assigned", "approver:wide", "reviewer:wide", "ready", "age", "updated", "diff"]
 sort = { column = "ready", order = "asc" }
-show_drafts = false
 ready = true
 
 [[filter]]
@@ -195,7 +194,7 @@ show_drafts = false
 
 [[filter]]
 name = "In Review"
-scope = ["instance", "!review_requested"]
+scope = ["instance", "!review_requested", "!assigned", "!authored"]
 labels = ["sre-review::ask"]
 columns = ["approved", "author", "repo", "id", "title", "pipeline", "assigned", "approver", "reviewer", "merged_by:wide", "age", "updated", "diff"]
 has_reviewer = true
@@ -206,10 +205,8 @@ scope = "authored"
 state = "all"
 
 [[filter]]
-name = "Participation"
+name = "My reviews"
 scope = ["review_requested", "assigned", "!authored"]
-state = "all"
-max_results = { open = 20, closed = 10 }
 
 [[filter]]
 name = "🟢 Merged ship"
@@ -217,6 +214,7 @@ scope = "instance"
 state = "merged"
 labels = ["sre-review::ship"]
 updated_after_days = 30
+max_results = { closed = 40 }
 
 [[filter]]
 name = "🟠 Merged show"
@@ -224,6 +222,7 @@ scope = "instance"
 state = "merged"
 labels = ["sre-review::show"]
 updated_after_days = 30
+max_results = { closed = 40 }
 
 [[filter]]
 name = "🔴 Merged ask"
@@ -231,6 +230,7 @@ scope = "instance"
 state = "merged"
 labels = ["sre-review::ask"]
 updated_after_days = 30
+max_results = { closed = 40 }
 
 [[filter]]
 name = "Merged"
@@ -239,6 +239,7 @@ state = "merged"
 path = "idp/resource-plane/infra-core"
 labels = ["!sre-review::ship", "!sre-review::show", "!sre-review::ask"]
 updated_after_days = 30
+max_results = { closed = 40 }
 # state = "opened"                  # opened | merged | closed | all
 # show_drafts = false               # per-filter override of [ui].show_drafts
 # columns = ["approved", "author", "title", "age", "branch:wide"]   # per-filter override of [ui].columns
