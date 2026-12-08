@@ -105,7 +105,7 @@ gssh() {
     [[ -z $picked ]] && return 1
     read -r gcp_instance gcp_zone gcp_project _ <<< "$picked"
 
-    local command_ssh="gcloud --project $gcp_project compute ssh $gcp_instance --zone $gcp_zone --tunnel-through-iap"
+    local command_ssh="gcloud --project $gcp_project compute ssh $gcp_instance --zone $gcp_zone --tunnel-through-iap --strict-host-key-checking=no"
     echo $command_ssh && print -s "$command_ssh"
     eval $command_ssh
 }
