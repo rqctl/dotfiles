@@ -40,17 +40,17 @@ _gssh_api() {
     curl -sf -H "Authorization: Bearer $token" "$1"
 }
 
-# Every instance of the org as "name zone project state", from one Cloud Asset search.
+# Every instance of the org as "name zone project state type created", from one Cloud Asset search.
 # The index lags new VMs by a few minutes; see _gssh_list_project_instances.
 _gssh_list_instances() {
     setopt local_options pipefail
     local org={{ .org.gcpOrgId | quote }} url page="" resp out=""
     [[ -z $org ]] && { echo "gssh: set org.gcpOrgId in chezmoi.toml." >&2; return 1; }
     while :; do
-        url="https://cloudasset.googleapis.com/v1/organizations/${org}:searchAllResources?assetTypes=compute.googleapis.com/Instance&readMask=name,state&pageSize=500"
+        url="https://cloudasset.googleapis.com/v1/organizations/${org}:searchAllResources?assetTypes=compute.googleapis.com/Instance&readMask=name,state,createTime,additionalAttributes&pageSize=500"
         [[ -n $page ]] && url+="&pageToken=$page"
         resp=$(_gssh_api "$url") || return 1
-        out+=$(jq -r '.results[]? | (.name | capture("projects/(?<p>[^/]+)/zones/(?<z>[^/]+)/instances/(?<n>.+)$")) + {s: .state} | "\(.n) \(.z) \(.p) \(.s)"' <<< "$resp")$'\n'
+        out+=$(jq -r '.results[]? | (.name | capture("projects/(?<p>[^/]+)/zones/(?<z>[^/]+)/instances/(?<n>.+)$")) + {s: .state, t: .additionalAttributes.machineType, c: .createTime[:10]} | "\(.n) \(.z) \(.p) \(.s) \(.t) \(.c)"' <<< "$resp")$'\n'
         page=$(jq -r '.nextPageToken // empty' <<< "$resp")
         [[ -z $page ]] && break
     done
@@ -60,8 +60,8 @@ _gssh_list_instances() {
 # Same format for one project, straight from the Compute API (no indexing lag).
 _gssh_list_project_instances() {
     setopt local_options pipefail
-    _gssh_api "https://compute.googleapis.com/compute/v1/projects/$1/aggregated/instances?maxResults=500&fields=items/*/instances(name,zone,status)" \
-        | jq -r --arg p "$1" '.items[]?.instances[]? | "\(.name) \(.zone | split("/") | last) \($p) \(.status)"'
+    _gssh_api "https://compute.googleapis.com/compute/v1/projects/$1/aggregated/instances?maxResults=500&fields=items/*/instances(name,zone,status,machineType,creationTimestamp)" \
+        | jq -r --arg p "$1" '.items[]?.instances[]? | "\(.name) \(.zone | split("/") | last) \($p) \(.status) \(.machineType | split("/") | last) \(.creationTimestamp[:10])"'
 }
 
 # Swap one project's lines in the cache for live data.
