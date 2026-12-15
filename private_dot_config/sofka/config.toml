@@ -18,6 +18,15 @@ filter = "-l app.kubernetes.io/component!=cronjob"
 sort = "AGE:asc"
 
 [[views."v1/nodes".columns]]
+name = "ROLES"
+path = "/metadata/labels/cloud.google.com~1gke-nodepool"
+
+[[views."v1/nodes".columns]]
+name = "SPOT"
+path = "/metadata/labels/cloud.google.com~1gke-spot"
+default = "false"
+
+[[views."v1/nodes".columns]]
 name = "TYPE"
 path = "/metadata/labels/beta.kubernetes.io~1instance-type"
 
