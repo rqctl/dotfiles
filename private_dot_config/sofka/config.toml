@@ -17,22 +17,31 @@ namespace = "all"
 filter = "-l app.kubernetes.io/component!=cronjob"
 sort = "AGE:asc"
 
-[[views."v1/nodes".columns]]
-name = "ROLES"
-path = "/metadata/labels/cloud.google.com~1gke-nodepool"
-
-[[views."v1/nodes".columns]]
-name = "SPOT"
-path = "/metadata/labels/cloud.google.com~1gke-spot"
-default = "false"
-
-[[views."v1/nodes".columns]]
-name = "TYPE"
-path = "/metadata/labels/beta.kubernetes.io~1instance-type"
-
-[[views."v1/nodes".columns]]
-name = "CIDR"
-path = "/spec/podCIDR"
+[views."v1/nodes"]
+replace = true
+columns = [
+  { name = "NAME", builtin = "NAME" },
+  { name = "STATUS", builtin = "STATUS" },
+  { name = "TAINTS", builtin = "TAINTS" },
+  { name = "SPOT", path = "/metadata/labels/cloud.google.com~1gke-spot", default = "false" },
+  { name = "POOL", path = "/metadata/labels/cloud.google.com~1gke-nodepool" },
+  { name = "TYPE", path = "/metadata/labels/beta.kubernetes.io~1instance-type" },
+  { name = "ZONE", path = "/metadata/labels/topology.kubernetes.io~1zone" },
+  { name = "VERSION", builtin = "VERSION" },
+  { name = "PODS", metric = "node-pods" },
+  { name = "CPU", metric = "cpu" },
+  { name = "MEM", metric = "memory" },
+  { name = "%CPU", metric = "node-cpu-utilization" },
+  { name = "%MEM", metric = "node-memory-utilization" },
+  { name = "%CPU/R", metric = "node-request:cpu" },
+  { name = "%MEM/R", metric = "node-request:memory" },
+  { name = "%CPU/L", metric = "node-limit:cpu", wide = true },
+  { name = "%MEM/L", metric = "node-limit:memory", wide = true },
+  { name = "CIDR", path = "/spec/podCIDR" },
+  { name = "INTERNAL-IP", builtin = "INTERNAL-IP", wide = true },
+  { name = "EXTERNAL-IP", builtin = "EXTERNAL-IP", wide = true },
+  { name = "AGE", builtin = "AGE" },
+]
 
 [[views."v1/pods".columns]]
 name = "APP_VERSION"
@@ -85,3 +94,22 @@ args = [
 output = "background"
 confirm = true
 dangerous = true
+
+# ── Node labels / taints
+[[plugins]]
+name = "node-labels"
+palette = "labels"
+scopes = ["nodes"]
+command = "kubectl"
+args = ["get", "node", "$NAME", "--context", "$CONTEXT", "-o", "go-template={{range $k, $v := .metadata.labels}}{{$k}}={{$v}}{{\"\\n\"}}{{end}}"]
+output = "popup"
+mutating = false
+
+[[plugins]]
+name = "node-taints"
+palette = "taints"
+scopes = ["nodes"]
+command = "kubectl"
+args = ["get", "node", "$NAME", "--context", "$CONTEXT", "-o", "go-template={{range .spec.taints}}{{.key}}{{with .value}}={{.}}{{end}}:{{.effect}}{{\"\\n\"}}{{else}}no taints{{end}}"]
+output = "popup"
+mutating = false
