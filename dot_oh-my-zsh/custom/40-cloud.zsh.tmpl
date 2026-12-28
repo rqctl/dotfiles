@@ -193,13 +193,13 @@ login_vault() {
 
 # stdout is noise, stderr is why the login failed — keep the latter.
 login_az() {
-    az login >/dev/null || { echo "az login failed."; return 1; }
+    az login &>/dev/null || { echo "az login failed."; return 1; }
 }
 login_aws() {
-    aws sso login >/dev/null || { echo "aws sso login failed."; return 1; }
+    aws sso login &>/dev/null || { echo "aws sso login failed."; return 1; }
 }
 login_gcp() {
-    gcloud auth login --brief --update-adc >/dev/null || { echo "gcloud auth login failed."; return 1; }
+    gcloud auth login --brief --update-adc &>/dev/null || { echo "gcloud auth login failed."; return 1; }
 }
 login_all() {
     login_aws && login_gcp
