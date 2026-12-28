@@ -12,6 +12,21 @@ to maintain.
   ongoing vigilance to keep, say it isn't worth it.
 - I would rather not do something than maintain or remember something complex.
 
+# Maintainable code
+
+Code must be easy for a human to read, change and extend. Follow KISS and DRY;
+when they conflict, KISS wins.
+
+- Never hardcode what can be computed: derive counts, sizes and indexes from
+  the data. What can't be computed (e.g. the list of environments) is declared
+  once, as a named constant or local.
+- Adding an item to a list must not require a change anywhere else.
+- No magic values: name them, next to the other settings.
+- DRY: factorize logic that is really repeated, not code that only looks alike.
+- One function, one job; the entry point reads as a list of steps.
+- No wasteful work: no repeated I/O or network calls, parallelize slow lookups.
+- After a refactor, prove the behaviour is unchanged by comparing outputs.
+
 # Writing for humans (MR/PR descriptions, commit messages, docs)
 
 Humans read these. Be concise, always. Lead with what changed and why it's
