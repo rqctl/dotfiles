@@ -12,7 +12,7 @@ alias gamendnoci='git add $(gpwd) && git commit --amend --no-edit && git push --
 alias gps='git pull --autostash'
 alias gotoc='open $(echo $(git remote get-url origin | sed -E "s#^(git@([^:]+):|https://([^/]+)/)#https://\2\3/#; s/\.git$//")/-/commit/$(git rev-parse @{u})) &>/dev/null &'
 alias gotow='open $(git remote get-url origin | sed -E "s#^(git@([^:]+):|https://([^/]+)/)#https://\2\3/#; s/\.git$//") &>/dev/null &'
-alias gotomr='glab mr view --web'
+alias gotomr='glab mr view --web 2>/dev/null'
 alias gdiff='(git --no-pager diff --name-only --diff-filter=d --merge-base $(_git_default_branch) -- ; git ls-files --full-name --others --exclude-standard :/) | sort -fu'
 
 # Usage: gotof [path] — open a file/folder of the current dir on the forge, at the current branch.
