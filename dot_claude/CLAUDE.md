@@ -23,6 +23,7 @@ when they conflict, KISS wins.
 - Adding an item to a list must not require a change anywhere else.
 - No magic values: name them, next to the other settings.
 - DRY: factorize logic that is really repeated, not code that only looks alike.
+  Same for docs, help texts and config: one source of truth, never two copies.
 - One function, one job; the entry point reads as a list of steps.
 - No wasteful work: no repeated I/O or network calls, parallelize slow lookups.
 - After a refactor, prove the behaviour is unchanged by comparing outputs.
