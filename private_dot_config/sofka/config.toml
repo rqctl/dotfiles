@@ -22,6 +22,7 @@ replace = true
 columns = [
   { name = "NAME", builtin = "NAME" },
   { name = "STATUS", builtin = "STATUS" },
+  { name = "ROLE", path = "/metadata/labels/cloud.google.com~1compute-class" },
   { name = "TAINTS", builtin = "TAINTS" },
   { name = "SPOT", path = "/metadata/labels/cloud.google.com~1gke-spot", default = "false" },
   { name = "POOL", path = "/metadata/labels/cloud.google.com~1gke-nodepool" },
